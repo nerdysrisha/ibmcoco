@@ -142,7 +142,7 @@ input:disabled, textarea:disabled, button:disabled { opacity: 0.55; cursor: not-
 
     <section class="panel" aria-labelledby="p1-title">
       <h2 id="p1-title">1. Encrypt</h2>
-      <form method="post" action="encrypt" autocomplete="off">
+      <form method="post" action="/encrypt" autocomplete="off">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="field">
           <label for="message">Input (plain text)</label>
@@ -161,7 +161,7 @@ input:disabled, textarea:disabled, button:disabled { opacity: 0.55; cursor: not-
 
     <section class="panel" aria-labelledby="p2-title">
       <h2 id="p2-title">2. Decrypt</h2>
-      <form method="post" action="decrypt" autocomplete="off">
+      <form method="post" action="/decrypt" autocomplete="off">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="field">
           <label for="ciphertext">Input (encrypted text)</label>

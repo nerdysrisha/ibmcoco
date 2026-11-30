@@ -171,11 +171,6 @@ def create_app(config: Config | None = None) -> Flask:
     cfg = config or Config.from_env()
     app = Flask(__name__)
     
-    from flask import redirect
-
-    @app.route("/http/8081")
-    def ide_slash_fix():
-        return redirect("8081/")    
         
         
     

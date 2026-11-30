@@ -24,7 +24,6 @@ RUN if [ -n "$HTTP_PROXY" ]; then \
 
 COPY frontend.py .
 COPY templates ./templates
-COPY static ./static
 
 EXPOSE 8080
 
