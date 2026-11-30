@@ -313,6 +313,8 @@ app = create_app()
 
 if __name__ == "__main__":
     run_cfg = Config.from_env()
-    # the browser hop stays plain http on purpose; only the call to App 1 can be https (APP1_BASE_URL + CA_FILE)
-    log.info("starting", extra={"fields": {"port": run_cfg.port, "app1": run_cfg.app1_base_url}})
-    app.run(host="0.0.0.0", port=run_cfg.port, threaded=True)
+    cert, key = os.environ.get("TLS_CERT"), os.environ.get("TLS_KEY")
+    tls_ctx = (cert, key) if cert and key else None  # https only if both are set
+    log.info("starting", extra={"fields": {"port": run_cfg.port, "app1": run_cfg.app1_base_url,
+                                           "https": bool(tls_ctx)}})
+    app.run(host="0.0.0.0", port=run_cfg.port, threaded=True, ssl_context=tls_ctx)
