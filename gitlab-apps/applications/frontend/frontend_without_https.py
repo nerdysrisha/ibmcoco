@@ -12,7 +12,6 @@ import os
 import re
 import secrets
 import socket
-import ssl
 import sys
 import time
 import urllib.error
@@ -48,7 +47,6 @@ class Config:
     app1_base_url: str = "http://app1:8080"
     app1_timeout_seconds: float = 60.0  # the first call to App 1 runs a full attestation
     status_timeout_seconds: float = 5.0
-    ca_file: str = ""  # CA_FILE: PEM file to trust when App 1 is https (self-signed cert)
     log_level: str = "INFO"
 
     @classmethod
@@ -60,7 +58,6 @@ class Config:
                 app1_base_url=env.get("APP1_BASE_URL", cls.app1_base_url).rstrip("/"),
                 app1_timeout_seconds=float(env.get("APP1_TIMEOUT_SECONDS", cls.app1_timeout_seconds)),
                 status_timeout_seconds=float(env.get("APP1_STATUS_TIMEOUT_SECONDS", cls.status_timeout_seconds)),
-                ca_file=env.get("CA_FILE", cls.ca_file),
                 log_level=env.get("LOG_LEVEL", cls.log_level).upper(),
             )
         except ValueError as exc:
@@ -113,14 +110,12 @@ def call_app1(cfg: Config, method: str, path: str, payload: dict | None, timeout
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(cfg.app1_base_url + path, data=body, method=method, headers=headers)
     started = time.perf_counter()
-    # https to App 1: trust only the given certificate file (the POC self-signed cert)
-    tls = ssl.create_default_context(cafile=cfg.ca_file or None) if cfg.app1_base_url.startswith("https://") else None
 
     def elapsed() -> int:
         return int((time.perf_counter() - started) * 1000)
 
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=tls) as resp:  # noqa: S310 (URL comes from config)
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URL comes from config)
             raw = resp.read(65536)
             data = _parse_json(raw)
             return Reply(True, resp.status, data, "ok", "", elapsed())
@@ -313,6 +308,5 @@ app = create_app()
 
 if __name__ == "__main__":
     run_cfg = Config.from_env()
-    # the browser hop stays plain http on purpose; only the call to App 1 can be https (APP1_BASE_URL + CA_FILE)
     log.info("starting", extra={"fields": {"port": run_cfg.port, "app1": run_cfg.app1_base_url}})
     app.run(host="0.0.0.0", port=run_cfg.port, threaded=True)

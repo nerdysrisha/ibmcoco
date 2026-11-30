@@ -17,6 +17,7 @@ import logging
 import os
 import re
 import socket
+import ssl
 import sys
 import threading
 import time
@@ -52,6 +53,7 @@ class Config:
     secret_ttl_seconds: int = 300  # 0 = fetch the secret on every request
     cdh_timeout_seconds: float = 45.0  # the first call runs a full attestation
     cdh_retries: int = 2  # retries on connection errors only
+    ca_file: str = ""  # CA_FILE: PEM file to trust when CDH_BASE_URL is https (self-signed cert)
     log_level: str = "INFO"
 
     @classmethod
@@ -65,6 +67,7 @@ class Config:
                 secret_ttl_seconds=int(env.get("SECRET_TTL_SECONDS", cls.secret_ttl_seconds)),
                 cdh_timeout_seconds=float(env.get("CDH_TIMEOUT_SECONDS", cls.cdh_timeout_seconds)),
                 cdh_retries=int(env.get("CDH_RETRIES", cls.cdh_retries)),
+                ca_file=env.get("CA_FILE", cls.ca_file),
                 log_level=env.get("LOG_LEVEL", cls.log_level).upper(),
             )
         except ValueError as exc:
@@ -111,14 +114,15 @@ class CdhError(Exception):
 class CdhClient:
     """Thin client for the CoCo REST API (api-server-rest/openapi/api.json)."""
 
-    def __init__(self, base_url: str, timeout: float, retries: int):
+    def __init__(self, base_url: str, timeout: float, retries: int, tls: ssl.SSLContext | None = None):
         self.base_url = base_url
         self.timeout = timeout
         self.retries = retries
+        self.tls = tls  # only used when base_url is https
 
     def _get(self, path: str, timeout: float) -> bytes:
         req = urllib.request.Request(self.base_url + path, method="GET")
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (fixed local URL)
+        with urllib.request.urlopen(req, timeout=timeout, context=self.tls) as resp:  # noqa: S310 (fixed local URL)
             return resp.read()
 
     def info(self, timeout: float = 3.0) -> dict | None:
@@ -237,7 +241,8 @@ def create_app(config: Config | None = None) -> Flask:
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024
     app.config["JSON_SORT_KEYS"] = False
 
-    client = CdhClient(cfg.cdh_base_url, cfg.cdh_timeout_seconds, cfg.cdh_retries)
+    tls = ssl.create_default_context(cafile=cfg.ca_file or None) if cfg.cdh_base_url.startswith("https://") else None
+    client = CdhClient(cfg.cdh_base_url, cfg.cdh_timeout_seconds, cfg.cdh_retries, tls)
     cache = SecretCache(client, cfg.kbs_resource_path, cfg.secret_ttl_seconds)
     app.extensions["cdh_client"] = client
     app.extensions["secret_cache"] = cache
@@ -404,6 +409,9 @@ app = create_app()
 
 if __name__ == "__main__":
     run_cfg = Config.from_env()
+    # TLS_CERT + TLS_KEY set -> serve https; empty or unset -> plain http
+    tls_cert, tls_key = os.environ.get("TLS_CERT", ""), os.environ.get("TLS_KEY", "")
+    tls_files = (tls_cert, tls_key) if tls_cert and tls_key else None
     log.info("starting", extra={"fields": {"port": run_cfg.port, "resource": run_cfg.kbs_resource_path,
-                                           "ttl": run_cfg.secret_ttl_seconds}})
-    app.run(host="0.0.0.0", port=run_cfg.port, threaded=True)
+                                           "ttl": run_cfg.secret_ttl_seconds, "https": tls_files is not None}})
+    app.run(host="0.0.0.0", port=run_cfg.port, threaded=True, ssl_context=tls_files)

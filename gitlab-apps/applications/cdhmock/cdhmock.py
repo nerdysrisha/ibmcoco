@@ -42,7 +42,10 @@ def create_mock(secret: bytes = b"dummy-test-secret\n", mode: str = "ok", delay:
 
         trustee = os.environ.get("TRUSTEE_URL")
         if trustee:
-            out = subprocess.run([os.environ.get("KBS_CLIENT", "./kbs-client"), "--url", trustee, "get-resource", "--path", f"{repository}/{rtype}/{tag}"], capture_output=True, timeout=30)
+            cmd = [os.environ.get("KBS_CLIENT", "./kbs-client"), "--url", trustee]
+            if os.environ.get("CA_FILE"):  # https to Trustee: trust the POC self-signed cert
+                cmd += ["--cert-file", os.environ["CA_FILE"]]
+            out = subprocess.run(cmd + ["get-resource", "--path", f"{repository}/{rtype}/{tag}"], capture_output=True, timeout=30)
             if out.returncode != 0:
                 return Response("trustee error", status=502)
             return Response(base64.b64decode(out.stdout.strip()), mimetype="application/octet-stream")
@@ -54,4 +57,7 @@ if __name__ == "__main__":
         mode=os.environ.get("MOCK_MODE", "ok"),
         delay=float(os.environ.get("MOCK_DELAY", "0")),
     )
-    mock.run(host="127.0.0.1", port=int(os.environ.get("MOCK_PORT", "8006")), threaded=True)
+    # TLS_CERT + TLS_KEY set -> serve https; empty or unset -> plain http
+    tls_cert, tls_key = os.environ.get("TLS_CERT", ""), os.environ.get("TLS_KEY", "")
+    tls_files = (tls_cert, tls_key) if tls_cert and tls_key else None
+    mock.run(host="127.0.0.1", port=int(os.environ.get("MOCK_PORT", "8006")), threaded=True, ssl_context=tls_files)

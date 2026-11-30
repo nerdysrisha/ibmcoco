@@ -1,8 +1,6 @@
 [http_server]
 sockets = ["0.0.0.0:8080"]
-insecure_http = false
-private_key = "/opt/confidential-containers/kbs/user-keys/poc-tls-key.pem"
-certificate = "/opt/confidential-containers/kbs/user-keys/poc-tls-cert.pem"
+insecure_http = true
 
 [attestation_token]
 trusted_certs_paths = ["/opt/confidential-containers/kbs/user-keys/ca-cert.pem"]
