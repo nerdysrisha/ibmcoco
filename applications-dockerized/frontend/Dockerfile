@@ -15,12 +15,13 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /build
 COPY requirements.txt .
-RUN if [ -n "$HTTP_PROXY" ]; then \
+USER root
+RUN mkdir -p /deps && \
+    if [ -n "$HTTP_PROXY" ]; then \
         pip install --proxy "$HTTP_PROXY" --no-cache-dir --target /deps -r requirements.txt; \
     else \
         pip install --no-cache-dir --target /deps -r requirements.txt; \
     fi
-
 # ---------- stage 2: final image ----------
 FROM <artifactory_url>/ibm9/python-311:1-52.171xxx
 
