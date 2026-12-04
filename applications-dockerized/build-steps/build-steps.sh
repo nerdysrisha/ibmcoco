@@ -156,12 +156,61 @@ ibmcloud cr quota
 docker pull <ICR_HOST>/<NAMESPACE>/app2-frontend:1.0
 
 
----------------------------------------------------------------------
-IF SOMETHING FAILS
----------------------------------------------------------------------
 
-# "unauthorized" on push        -> run step 5 again (the login expires)
-# "namespace not found"         -> check the name with: ibmcloud cr namespace-list
-# wrong region / host           -> check with: ibmcloud cr info, and use that address in the tags
-# build fails on FROM           -> BASE_IMAGE is wrong or not reachable from this machine
-# build fails on pip install    -> add --build-arg HTTP_PROXY=... and --build-arg PIP_INDEX_URL=...
+#Save the deployment yaml 
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app2-frontend
+  namespace: intgpoc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app2-frontend
+  template:
+    metadata:
+      labels:
+        app: app2-frontend
+    spec:
+      containers:
+        - name: app2-frontend
+          image: <ICR_HOST>/<NAMESPACE>/app2-frontend:1.0
+          ports:
+            - containerPort: 8080
+          env:
+            - name: APP1_BASE_URL
+              value: "http://app1-confapp:8080"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app2-frontend
+  namespace: intgpoc
+spec:
+  selector:
+    app: app2-frontend
+  ports:
+    - port: 8080
+      targetPort: 8080
+
+
+
+#apply the yaml 
+
+
+#then expose as route. 
+
+kubectl apply -n intgpoc -f - <<'EOF'
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: app2-frontend
+spec:
+  to:
+    kind: Service
+    name: app2-frontend
+  port:
+    targetPort: 8080
+EOF
