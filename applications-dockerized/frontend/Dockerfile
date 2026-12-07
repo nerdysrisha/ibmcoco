@@ -1,3 +1,4 @@
+# DOCKERFILE OF FRONTEND
 # App 2: normal worker pod (web frontend).
 # Two stages: stage 1 installs the packages using the mirror (URL and token live only here),
 # stage 2 is the final image and copies only the installed packages, so no URL or token is in its history.
