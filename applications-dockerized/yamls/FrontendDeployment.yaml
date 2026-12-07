@@ -16,6 +16,7 @@ spec:
       containers:
         - name: app2-frontend
           image: <ICR_HOST>/<NAMESPACE>/app2-frontend:1.0
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
           env:

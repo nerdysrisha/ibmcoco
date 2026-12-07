@@ -16,6 +16,7 @@ spec:
       containers:
         - name: app1-confapp
           image: <ICR_HOST>/<NAMESPACE>/app1-confapp:1.0
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
 ---
