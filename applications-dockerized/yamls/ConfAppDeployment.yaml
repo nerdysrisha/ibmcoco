@@ -16,9 +16,12 @@ spec:
       containers:
         - name: app1-confapp
           image: <ICR_HOST>/<NAMESPACE>/app1-confapp:1.0
-          imagePullPolicy: Always
+          imagePullPolicy: Always   # re-pull the image if we re-push the same 1.0 tag
           ports:
             - containerPort: 8080
+          env:
+            - name: CDH_BASE_URL   # NEW: tells confapp where the CDH mock is (Service name + port)
+              value: "http://app3-cdhmock:8006"
 ---
 apiVersion: v1
 kind: Service

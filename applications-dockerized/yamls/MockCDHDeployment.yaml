@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app3-cdhmock
+  namespace: intgpoc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app3-cdhmock
+  template:
+    metadata:
+      labels:
+        app: app3-cdhmock
+    spec:
+      containers:
+        - name: app3-cdhmock
+          image: <ICR_HOST>/<NAMESPACE>/app3-cdhmock:1.0
+          imagePullPolicy: Always   # re-pull the image if we re-push the same 1.0 tag
+          ports:
+            - containerPort: 8006
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app3-cdhmock
+  namespace: intgpoc
+spec:
+  selector:
+    app: app3-cdhmock
+  ports:
+    - port: 8006
+      targetPort: 8006

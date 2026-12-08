@@ -60,4 +60,4 @@ if __name__ == "__main__":
     # TLS_CERT + TLS_KEY set -> serve https; empty or unset -> plain http
     tls_cert, tls_key = os.environ.get("TLS_CERT", ""), os.environ.get("TLS_KEY", "")
     tls_files = (tls_cert, tls_key) if tls_cert and tls_key else None
-    mock.run(host="127.0.0.1", port=int(os.environ.get("MOCK_PORT", "8006")), threaded=True, ssl_context=tls_files)
+    mock.run(host="0.0.0.0", port=int(os.environ.get("MOCK_PORT", "8006")), threaded=True, ssl_context=tls_files)
