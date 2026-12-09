@@ -2,6 +2,7 @@
 # TEMPORARY stand-in for the real CDH, only for testing on the regular cluster.
 # Two stages: stage 1 installs the packages using the mirror (URL and token live only here),
 # stage 2 is the final image and copies only the installed packages.
+# NEW: kbs-client is included, so cdhmock can fetch the secret from Trustee.
 
 # ---------- stage 1: install packages ----------
 FROM <artifactory_url>/ibm9/python-311:1-52.xxxxx AS builder
@@ -35,6 +36,13 @@ WORKDIR /app
 
 COPY --from=builder /deps /deps
 COPY cdhmock.py .
+
+# NEW: the Trustee client. cdhmock.py looks for ./kbs-client, which is /app/kbs-client here
+COPY kbs-client .
+
+# NEW: make sure kbs-client can be run (needs root, so switch user just for this line)
+USER root
+RUN chmod 755 /app/kbs-client
 
 EXPOSE 8006
 
