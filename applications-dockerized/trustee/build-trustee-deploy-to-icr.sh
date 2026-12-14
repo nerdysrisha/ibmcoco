@@ -27,10 +27,15 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout trustee-k8s-key.pem 
 openssl x509 -in trustee-k8s-cert.pem -noout -ext subjectAltName
 
 # ---------- 6. Copy of the KBS config pointing at the new cert (original stays untouched) ----------
-cd <COMPOSE_DIR> && git pull
-cp <COMPOSE_DIR>/kbs/config/docker-compose/kbs-config.toml ~/trustee-cert/kbs-config.toml
-sed -i 's#/opt/confidential-containers/kbs/user-keys/poc-tls-key.pem#/opt/confidential-containers/kbs/tls/trustee-k8s-key.pem#; s#/opt/confidential-containers/kbs/user-keys/poc-tls-cert.pem#/opt/confidential-containers/kbs/tls/trustee-k8s-cert.pem#' ~/trustee-cert/kbs-config.toml
-grep -E "insecure_http|private_key|certificate" ~/trustee-cert/kbs-config.toml
+ 
+ 
+
+cd xxxx/trustee-custom-xxxxx
+sed -i 's#/opt/confidential-containers/kbs/user-keys/poc-tls-key.pem#/opt/confidential-containers/kbs/tls/trustee-k8s-key.pem#; s#/opt/confidential-containers/kbs/user-keys/poc-tls-cert.pem#/opt/confidential-containers/kbs/tls/trustee-k8s-cert.pem#' kbs-config.toml
+grep -E "insecure_http|private_key|certificate" kbs-config.toml
+
+
+
 
 # ---------- 7. ConfigMap with the 4 config files ----------
 kubectl create configmap trustee-config -n intgpoc \
